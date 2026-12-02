@@ -18,10 +18,12 @@ module tb;
   function automatic int nu2(int v); int n = 0; while (((v >> n) & 1) == 0) n++; return n; endfunction
   function automatic int bank_of(string place, int x);
     if (place == "xor") return (x ^ (x >> 4) ^ (x >> 8) ^ (x >> 12)) & 15;
+    if (place == "gmp") return ((199 * x) / 128) % 16;
+    if (place == "ltb") return x % 16;
     return (nu2(x & 12'hfff) + (x >> 12)) % 16;
   endfunction
   function automatic int addr_of(string place, int x);
-    if (place == "xor") return x >> 4;
+    if (place == "xor" || place == "gmp" || place == "ltb") return x >> 4;
     return x & 12'hfff;
   endfunction
 
@@ -39,7 +41,7 @@ module tb;
   task automatic inject();
     int key, v, i; key = 1 + ($urandom % 65535); v = key; i = 0;
     while (v != 0) begin
-      if ((place == "xor" && !xregs) || (v & 12'hfff) != 0) begin
+      if (((place == "xor" || place == "gmp" || place == "ltb") && !xregs) || (v & 12'hfff) != 0) begin
         ent_t e; e.qid = qid;
         e.a = {AW'(addr_of(place, v)) << 6} | {AW'(bank_of(place, v)) << 2};
         fifo[i].push_back(e); i++;
